@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { HeroSection } from './components/HeroSection';
-import { DeckShowcase } from './components/DeckShowcase';
+import { HeroShowcaseStage } from './components/HeroShowcaseStage';
 import { SpecAndCraft } from './components/SpecAndCraft';
 import { ApparelSection } from './components/ApparelSection';
 import { Footer } from './components/Footer';
@@ -102,22 +101,12 @@ export function App() {
     setBagItems((prev) => prev.filter((item) => item.uid !== uid));
   };
 
-  const scrollToDecks = () => {
-    const el = document.getElementById('decks');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
-
   return (
     <div className="min-h-screen bg-[#DFDFDC] text-[#0D0D0D]">
-      <HeroSection
-        bagCount={bagCount}
-        onOpenBag={() => setBagOpen(true)}
-        onShopDecks={scrollToDecks}
-        onSelectDeck={(deck) => setSelectedDeck(deck)}
-      />
-
       <main>
-        <DeckShowcase
+        <HeroShowcaseStage
+          bagCount={bagCount}
+          onOpenBag={() => setBagOpen(true)}
           onSelectDeck={(deck) => setSelectedDeck(deck)}
           onQuickAdd={handleQuickAddDeck}
         />
