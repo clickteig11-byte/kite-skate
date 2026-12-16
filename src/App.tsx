@@ -81,6 +81,7 @@ export function App() {
       uid: `${item.id}-${size}`,
       id: item.id,
       name: item.name,
+      image: item.image,
       size,
       unitPrice: item.price,
       accentColor: item.accent,
@@ -112,6 +113,7 @@ export function App() {
         bagCount={bagCount}
         onOpenBag={() => setBagOpen(true)}
         onShopDecks={scrollToDecks}
+        onSelectDeck={(deck) => setSelectedDeck(deck)}
       />
 
       <main>

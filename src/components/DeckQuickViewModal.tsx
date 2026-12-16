@@ -43,10 +43,10 @@ export function DeckQuickViewModal({ deck, onClose, onAddToBag }: DeckQuickViewM
           onClick={onClose}
         >
           <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.97 }}
+            initial={{ opacity: 0, y: 32, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.97 }}
-            transition={{ duration: 0.25 }}
+            exit={{ opacity: 0, y: 20, scale: 0.95 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 30, mass: 0.8 }}
             onClick={(e) => e.stopPropagation()}
             className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-[#DFDFDC] border-2 border-[#0D0D0D] grid grid-cols-1 md:grid-cols-12"
           >
@@ -62,7 +62,11 @@ export function DeckQuickViewModal({ deck, onClose, onAddToBag }: DeckQuickViewM
 
             {/* Left Deck Visual */}
             <div className="md:col-span-5 concrete-studio-bg p-8 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-[#0D0D0D]/15 min-h-[300px]">
-              <img
+              <motion.img
+                key={selectedSize + selectedGrip.id + String(isComplete)}
+                initial={{ rotate: -3, scale: 0.96 }}
+                animate={{ rotate: 0, scale: 1 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
                 src={deck.image}
                 alt={deck.name}
                 className="max-h-[380px] w-auto object-contain drop-shadow-[0_20px_25px_rgba(0,0,0,0.22)]"

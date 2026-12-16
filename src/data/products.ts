@@ -30,6 +30,8 @@ export interface ApparelProduct {
   description: string;
   accent: string;
   badge: string;
+  image: string;
+  secondaryImage?: string;
 }
 
 export interface CartItem {
@@ -137,33 +139,40 @@ export const SIGNATURE_DECKS: DeckProduct[] = [
 
 export const APPAREL_ITEMS: ApparelProduct[] = [
   {
-    id: 'heavy-boxy-tee',
-    name: '420GSM CONCRETE TEE',
-    category: 'APPAREL // HEAVYWEIGHT',
-    price: 48,
-    sizes: ['S', 'M', 'L', 'XL'],
-    description: 'Pigment-dyed raw concrete cotton jersey with puff-print KITE SKATE back hit.',
+    id: 'kite-5panel-cap',
+    name: '5-PANEL CONCRETE CAP',
+    category: 'HEADWEAR // 12OZ CANVAS',
+    price: 38,
+    sizes: ['OSFA'],
+    description:
+      'Structured 5-panel raw concrete-grey duck canvas cap with embroidered vermilion kite crest and black nylon webbing strap.',
     accent: '#0D0D0D',
-    badge: '420 GSM',
+    badge: '12OZ CANVAS',
+    image: '/assets/skate-cap.png',
   },
   {
-    id: 'shop-work-jacket',
-    name: 'CANVAS CHORE JACKET',
-    category: 'APPAREL // OUTERWEAR',
-    price: 138,
-    sizes: ['S', 'M', 'L', 'XL'],
-    description: 'Triple-stitched 12oz duck canvas with vermilion bar-tack reinforcement & hidden skate tool pocket.',
+    id: 'wheels-trucks-kit',
+    name: 'TRUCKS & 99A WHEELS KIT',
+    category: 'HARDWARE // COMPLETE UNDERCARRIAGE',
+    price: 88,
+    sizes: ['139MM / 52MM', '144MM / 53MM', '149MM / 55MM'],
+    description:
+      'Raw brushed aluminum hollow-kingpin trucks paired with flatspot-resistant 99A bone-cream urethane wheels and 8 red-sealed ABEC-9 bearings.',
     accent: '#E63B14',
-    badge: '12OZ DUCK',
+    badge: '99A + ABEC-9',
+    image: '/assets/wheels-trucks-kit.png',
   },
   {
-    id: 'kite-urethane-wheels',
-    name: 'KITE 99A URETHANE WHEELS',
-    category: 'HARDWARE // SET OF 4',
-    price: 42,
-    sizes: ['52MM', '53MM', '54MM', '56MM'],
-    description: 'Flatspot-resistant conical street urethane poured in classic bone-cream.',
-    accent: '#8A8982',
-    badge: '99A FORMULA',
+    id: 'eagle-pro-complete',
+    name: 'EAGLE KITE PRO COMPLETE',
+    category: 'BUNDLE // READY TO ROLL',
+    price: 155,
+    sizes: ['8.25"', '8.5"'],
+    description:
+      'Flagship 7-ply Eagle Kite maple deck paired with raw aluminum trucks, 99A bone urethane wheels, ABEC-9 bearings, and Black Mob Grip.',
+    accent: '#D94426',
+    badge: 'SAVE $11',
+    image: '/assets/deck-3.png',
+    secondaryImage: '/assets/wheels-trucks-kit.png',
   },
 ];
