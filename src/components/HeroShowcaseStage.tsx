@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  MotionValue,
   motion,
   useMotionValue,
   useScroll,
@@ -8,6 +7,7 @@ import {
   useTransform,
 } from 'framer-motion';
 import { DeckProduct, SIGNATURE_DECKS } from '../data/products';
+import { ThreeDeckDockCanvas } from './ThreeDeckDockCanvas';
 
 interface HeroShowcaseStageProps {
   bagCount: number;
@@ -18,212 +18,11 @@ interface HeroShowcaseStageProps {
 
 const SIZE_FILTERS = ['ALL', '8.0"', '8.125"', '8.25"', '8.5"'] as const;
 
-interface DeckScrollChoreography {
-  heroX: string;
-  midX: string;
-  heroY: string;
-  midY: string;
-  heroRotate: number;
-  midRotate: number;
-  heroScale: number;
-  midScale: number;
-  mouseDepth: number;
-  zIndex: number;
-  enterDelay: number;
-}
-
-// Each deck lives in its own column (0..4) of the 5-column grid.
-// At scroll = 0.82..1.00, x = '0%', y = '0%', rotate = 0, scale = 1,
-// which mathematically locks each deck dead-center into its pedestal slot!
-const DECK_CHOREOGRAPHY: DeckScrollChoreography[] = [
-  {
-    // 0: Lightning Skull (outer left)
-    heroX: '108%',
-    midX: '20%',
-    heroY: '-2vh',
-    midY: '-1vh',
-    heroRotate: -13,
-    midRotate: -2.5,
-    heroScale: 1.24,
-    midScale: 1.1,
-    mouseDepth: 0.55,
-    zIndex: 21,
-    enterDelay: 0.16,
-  },
-  {
-    // 1: Barbed Green (inner left)
-    heroX: '54%',
-    midX: '10%',
-    heroY: '-4.5vh',
-    midY: '-2vh',
-    heroRotate: -6.5,
-    midRotate: -1.2,
-    heroScale: 1.32,
-    midScale: 1.14,
-    mouseDepth: 0.85,
-    zIndex: 23,
-    enterDelay: 0.08,
-  },
-  {
-    // 2: Eagle Kite (center flagship)
-    heroX: '0%',
-    midX: '0%',
-    heroY: '-6vh',
-    midY: '-2.5vh',
-    heroRotate: 0,
-    midRotate: 0,
-    heroScale: 1.42,
-    midScale: 1.18,
-    mouseDepth: 1.2,
-    zIndex: 25,
-    enterDelay: 0,
-  },
-  {
-    // 3: Tag Gold (inner right)
-    heroX: '-54%',
-    midX: '-10%',
-    heroY: '-4.5vh',
-    midY: '-2vh',
-    heroRotate: 6.5,
-    midRotate: 1.2,
-    heroScale: 1.32,
-    midScale: 1.14,
-    mouseDepth: 0.85,
-    zIndex: 22,
-    enterDelay: 0.08,
-  },
-  {
-    // 4: Punk Checker (outer right)
-    heroX: '-108%',
-    midX: '-20%',
-    heroY: '-2vh',
-    midY: '-1vh',
-    heroRotate: 13,
-    midRotate: 2.5,
-    heroScale: 1.24,
-    midScale: 1.1,
-    mouseDepth: 0.55,
-    zIndex: 21,
-    enterDelay: 0.16,
-  },
-];
-
-interface ScrollingDeckItemProps {
-  deck: DeckProduct;
-  config: DeckScrollChoreography;
-  smoothProgress: MotionValue<number>;
-  smoothMouseX: MotionValue<number>;
-  smoothMouseY: MotionValue<number>;
-  isDimmed: boolean;
-  isLanded: boolean;
-  isMobileSelected: boolean;
-  onSelectDeck: (deck: DeckProduct) => void;
-  onHoverChange: (id: string | null) => void;
-}
-
-function ScrollingDeckItem({
-  deck,
-  config,
-  smoothProgress,
-  smoothMouseX,
-  smoothMouseY,
-  isDimmed,
-  isLanded,
-  isMobileSelected,
-  onSelectDeck,
-  onHoverChange,
-}: ScrollingDeckItemProps) {
-  const x = useTransform(
-    smoothProgress,
-    [0, 0.34, 0.62, 0.84, 1],
-    [config.heroX, config.heroX, config.midX, '0%', '0%']
-  );
-  const y = useTransform(
-    smoothProgress,
-    [0, 0.34, 0.62, 0.84, 1],
-    [config.heroY, config.heroY, config.midY, '0vh', '0vh']
-  );
-  const rotate = useTransform(
-    smoothProgress,
-    [0, 0.34, 0.62, 0.84, 1],
-    [config.heroRotate, config.heroRotate, config.midRotate, 0, 0]
-  );
-  const scale = useTransform(
-    smoothProgress,
-    [0, 0.34, 0.62, 0.84, 1],
-    [config.heroScale, config.heroScale, config.midScale, 1, 1]
-  );
-
-  // Mouse parallax fades down as decks lock into their pedestals
-  const mouseWeight = useTransform(smoothProgress, [0, 0.65, 0.85], [1, 0.6, 0.15]);
-  const mouseX = useTransform(
-    [smoothMouseX, mouseWeight],
-    ([mx, w]) => (mx as number) * config.mouseDepth * (w as number)
-  );
-  const mouseY = useTransform(
-    [smoothMouseY, mouseWeight],
-    ([my, w]) => (my as number) * config.mouseDepth * (w as number)
-  );
-
-  return (
-    <motion.div
-      style={{
-        x,
-        y,
-        rotate,
-        scale,
-        zIndex: isLanded ? 24 : config.zIndex,
-      }}
-      className="relative h-full w-full flex items-center justify-center pointer-events-none"
-    >
-      <motion.button
-        type="button"
-        onClick={() => onSelectDeck(deck)}
-        onMouseEnter={() => onHoverChange(deck.id)}
-        onMouseLeave={() => onHoverChange(null)}
-        aria-label={`Configure ${deck.name} deck`}
-        initial={{ opacity: 0, y: 80, scale: 0.88 }}
-        animate={{
-          opacity: isDimmed ? 0.25 : 1,
-          y: 0,
-          scale: isDimmed ? 0.92 : 1,
-        }}
-        transition={{
-          type: 'spring',
-          stiffness: 240,
-          damping: 24,
-          delay: isLanded ? 0 : config.enterDelay,
-        }}
-        whileHover={{ y: -12, scale: 1.05 }}
-        whileTap={{ scale: 0.97 }}
-        style={{ x: mouseX, y: mouseY }}
-        className={`group relative h-full w-full flex items-center justify-center cursor-pointer pointer-events-auto focus:outline-none transition-[filter] duration-300 ${
-          isDimmed ? 'grayscale' : ''
-        }`}
-      >
-        <img
-          src={deck.image}
-          alt={`${deck.name} 7-ply maple skateboard deck`}
-          className={`max-h-full w-auto object-contain drop-shadow-[0_20px_24px_rgba(0,0,0,0.24)] transition-[filter,transform] duration-300 group-hover:drop-shadow-[0_26px_30px_rgba(0,0,0,0.34)] ${
-            isMobileSelected && isLanded ? 'ring-0 scale-105' : ''
-          }`}
-          draggable={false}
-        />
-        {/* Floating tooltip in Hero / Mid-scroll */}
-        {!isLanded && (
-          <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-200 absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[#0D0D0D] text-white font-ui font-bold text-[10px] tracking-[0.1em] uppercase px-2.5 py-1 shadow-md">
-            {deck.name} // ${deck.price}
-          </span>
-        )}
-      </motion.button>
-    </motion.div>
-  );
-}
-
 interface PedestalSlotProps {
   deck: DeckProduct;
   isHovered: boolean;
   isDimmed: boolean;
+  onHoverChange: (id: string | null) => void;
   onSelectDeck: (deck: DeckProduct) => void;
   onQuickAdd: (deck: DeckProduct) => void;
 }
@@ -232,6 +31,7 @@ function PedestalSlot({
   deck,
   isHovered,
   isDimmed,
+  onHoverChange,
   onSelectDeck,
   onQuickAdd,
 }: PedestalSlotProps) {
@@ -257,12 +57,14 @@ function PedestalSlot({
   const handleMouseLeave = () => {
     mouseX.set(0);
     mouseY.set(0);
+    onHoverChange(null);
   };
 
   return (
     <motion.article
       ref={cardRef}
       onMouseMove={handleMouseMove}
+      onMouseEnter={() => onHoverChange(deck.id)}
       onMouseLeave={handleMouseLeave}
       style={{
         rotateX,
@@ -284,23 +86,33 @@ function PedestalSlot({
         </span>
       </div>
 
-      {/* Pedestal Concrete Stage — the scrolling deck lands right inside this box! */}
-      <div className="relative h-[220px] sm:h-[245px] xl:h-[280px] w-full concrete-studio-bg overflow-hidden">
-        {/* Floor contact shadow */}
+      {/* Pedestal Concrete Stage */}
+      <button
+        type="button"
+        onClick={() => onSelectDeck(deck)}
+        aria-label={`Configure ${deck.name} deck`}
+        className="group relative h-[220px] sm:h-[245px] xl:h-[280px] w-full concrete-studio-bg overflow-hidden flex items-center justify-center p-3 cursor-pointer focus:outline-none"
+      >
         <div
           className={`absolute inset-x-8 bottom-3 h-4 rounded-full blur-md transition-opacity duration-300 ${
             isHovered ? 'opacity-45' : 'opacity-25'
           }`}
           style={{ backgroundColor: '#0D0D0D' }}
         />
+        <img
+          src={deck.image}
+          alt={`${deck.name} 7-ply maple skateboard deck`}
+          className="relative z-10 max-h-full w-auto object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.24)] transition-transform duration-300 ease-out group-hover:-translate-y-2 group-hover:scale-[1.06]"
+          draggable={false}
+        />
         <span
-          className={`absolute bottom-2.5 right-2.5 z-10 font-ui font-bold text-[9px] tracking-[0.12em] uppercase bg-white/95 text-[#0D0D0D] px-2 py-1 transition-opacity duration-200 ${
+          className={`absolute bottom-2.5 right-2.5 z-20 font-ui font-bold text-[9px] tracking-[0.12em] uppercase bg-white/95 text-[#0D0D0D] px-2 py-1 transition-opacity duration-200 ${
             isHovered ? 'opacity-100' : 'opacity-0'
           }`}
         >
           QUICK VIEW +
         </span>
-      </div>
+      </button>
 
       {/* Details & Actions */}
       <div className="p-3 xl:p-4 flex-1 flex flex-col justify-between gap-3 bg-[#E5E5E2]">
@@ -346,8 +158,16 @@ export function HeroShowcaseStage({
   onQuickAdd,
 }: HeroShowcaseStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
+  const stickyStageRef = useRef<HTMLDivElement>(null);
+  const scrollProgressRef = useRef(0);
+
   const [activeFilter, setActiveFilter] = useState<(typeof SIZE_FILTERS)[number]>('ALL');
   const [hoveredDeckId, setHoveredDeckId] = useState<string | null>(null);
+  const [dockHover, setDockHover] = useState<{
+    deck: DeckProduct;
+    x: number;
+    y: number;
+  } | null>(null);
   const [mobileDeckIdx, setMobileDeckIdx] = useState(2); // Eagle Kite default on mobile
   const [isLanded, setIsLanded] = useState(false);
 
@@ -363,30 +183,30 @@ export function HeroShowcaseStage({
   });
 
   useEffect(() => {
-    const unsub = scrollYProgress.on('change', (v) => {
-      setIsLanded(v >= 0.76);
+    const unsubSmooth = smoothProgress.on('change', (v) => {
+      scrollProgressRef.current = v;
     });
-    return () => unsub();
-  }, [scrollYProgress]);
+    const unsubRaw = scrollYProgress.on('change', (v) => {
+      const landed = v >= 0.74;
+      setIsLanded(landed);
+      if (landed) setDockHover(null);
+    });
+    return () => {
+      unsubSmooth();
+      unsubRaw();
+    };
+  }, [smoothProgress, scrollYProgress]);
 
-  // Subtle 60fps mouse parallax shared across the 5 depth layers
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const smoothMouseX = useSpring(mouseX, { stiffness: 120, damping: 20, mass: 0.5 });
-  const smoothMouseY = useSpring(mouseY, { stiffness: 120, damping: 20, mass: 0.5 });
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    mouseX.set(nx * -22);
-    mouseY.set(ny * -12);
-  };
-
-  const handleMouseLeave = () => {
-    mouseX.set(0);
-    mouseY.set(0);
-  };
+  const handleDockHover = useCallback(
+    (deck: DeckProduct | null, screenPos?: { x: number; y: number }) => {
+      if (!deck || !screenPos) {
+        setDockHover(null);
+        return;
+      }
+      setDockHover({ deck, x: screenPos.x, y: screenPos.y });
+    },
+    []
+  );
 
   // Phase 1 (0%–35%): Hero Headline & Bottom CTA
   const headlineY = useTransform(smoothProgress, [0, 0.35, 0.62], ['0%', '-6%', '-28%']);
@@ -401,10 +221,10 @@ export function HeroShowcaseStage({
   const specY = useTransform(smoothProgress, [0.28, 0.42, 0.62, 0.74], [32, 0, 0, -24]);
 
   // Phase 3 (70%–100%): Section Below Header + Pedestal Grid
-  const lineupHeaderOpacity = useTransform(smoothProgress, [0.66, 0.82], [0, 1]);
-  const lineupHeaderY = useTransform(smoothProgress, [0.66, 0.82], [28, 0]);
-  const pedestalsOpacity = useTransform(smoothProgress, [0.68, 0.84], [0, 1]);
-  const pedestalsY = useTransform(smoothProgress, [0.68, 0.84], [48, 0]);
+  const lineupHeaderOpacity = useTransform(smoothProgress, [0.66, 0.8], [0, 1]);
+  const lineupHeaderY = useTransform(smoothProgress, [0.66, 0.8], [28, 0]);
+  const pedestalsOpacity = useTransform(smoothProgress, [0.68, 0.82], [0, 1]);
+  const pedestalsY = useTransform(smoothProgress, [0.68, 0.82], [44, 0]);
 
   // Stage progress bar
   const progressWidth = useTransform(smoothProgress, [0, 1], ['0%', '100%']);
@@ -420,14 +240,6 @@ export function HeroShowcaseStage({
     });
   };
 
-  const handleDeckClick = (deck: DeckProduct, idx: number) => {
-    if (isLanded && window.innerWidth < 768) {
-      setMobileDeckIdx(idx);
-    } else {
-      onSelectDeck(deck);
-    }
-  };
-
   const mobileActiveDeck = SIGNATURE_DECKS[mobileDeckIdx];
 
   return (
@@ -438,8 +250,7 @@ export function HeroShowcaseStage({
     >
       {/* Sticky Visual Stage */}
       <div
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
+        ref={stickyStageRef}
         className="sticky top-0 h-[100svh] w-full overflow-hidden flex flex-col justify-between"
       >
         {/* z-0: Sunlit raw concrete studio gradient + subtle noise grain */}
@@ -554,7 +365,30 @@ export function HeroShowcaseStage({
           </div>
         </motion.div>
 
-        {/* Main Center-to-Bottom Stage: Houses the Lineup Header, Pedestal Cards, and the 5 Scrolling Decks */}
+        {/* z-20: Three.js Image-Layered 3D Mac-Dock 5-Deck Stage */}
+        <ThreeDeckDockCanvas
+          decks={SIGNATURE_DECKS}
+          scrollProgressRef={scrollProgressRef}
+          stageContainerRef={stickyStageRef}
+          onHoverDeck={handleDockHover}
+          onSelectDeck={onSelectDeck}
+        />
+
+        {/* z-25: Floating Mac-Dock Hover Label */}
+        {dockHover && !isLanded && (
+          <div
+            style={{
+              left: `${dockHover.x}px`,
+              top: `${Math.max(76, dockHover.y - 12)}px`,
+            }}
+            className="pointer-events-none absolute z-25 -translate-x-1/2 -translate-y-full whitespace-nowrap bg-[#0D0D0D] text-white font-ui font-bold text-[10px] tracking-[0.12em] uppercase px-3 py-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.28)] border border-white/15"
+          >
+            <span className="text-[#E63B14] mr-1.5">●</span>
+            {dockHover.deck.name} // ${dockHover.deck.price}
+          </div>
+        )}
+
+        {/* Main Center-to-Bottom Stage: Lineup Header + Pedestal Cards */}
         <div
           id="decks"
           className="relative flex-1 w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 flex flex-col justify-end pb-5 sm:pb-7"
@@ -596,7 +430,7 @@ export function HeroShowcaseStage({
             </div>
           </motion.div>
 
-          {/* Pedestal Grid + Aligned 5 Scrolling Decks Overlay */}
+          {/* Pedestal Grid */}
           <div className="relative w-full">
             {/* Desktop/Tablet (md+): Full 5 Pedestal Cards */}
             <motion.div
@@ -614,6 +448,7 @@ export function HeroShowcaseStage({
                     deck={deck}
                     isHovered={hoveredDeckId === deck.id}
                     isDimmed={isDimmed}
+                    onHoverChange={setHoveredDeckId}
                     onSelectDeck={onSelectDeck}
                     onQuickAdd={onQuickAdd}
                   />
@@ -635,13 +470,19 @@ export function HeroShowcaseStage({
                     key={deck.id}
                     type="button"
                     onClick={() => setMobileDeckIdx(idx)}
-                    className={`cursor-pointer h-[160px] concrete-studio-bg border transition-colors flex flex-col justify-between p-1.5 ${
+                    className={`cursor-pointer h-[160px] concrete-studio-bg border transition-colors flex flex-col justify-between items-center p-1.5 ${
                       active ? 'border-[#E63B14] border-2' : 'border-[#0D0D0D]/20'
                     }`}
                   >
                     <span className="font-ui font-bold text-[8px] uppercase text-[#0D0D0D]/70 self-end">
                       {deck.defaultSize}
                     </span>
+                    <img
+                      src={deck.image}
+                      alt={deck.name}
+                      className="h-[104px] w-auto object-contain drop-shadow-[0_10px_12px_rgba(0,0,0,0.22)]"
+                      draggable={false}
+                    />
                     <span className="font-ui font-bold text-[8px] uppercase text-[#0D0D0D] truncate w-full text-center">
                       ${deck.price}
                     </span>
@@ -687,41 +528,13 @@ export function HeroShowcaseStage({
                 </button>
               </div>
             </motion.div>
-
-            {/* THE 5 SCROLLING DECKS:
-                Positioned directly over the Pedestal Concrete Stage row!
-                On md+, top-[34px] aligns below the Top Meta Strip (~34px) and spans the Pedestal Stage height.
-                At scroll = 0.84..1.00, each deck lands dead-center in its pedestal slot. */}
-            <div className="pointer-events-none absolute inset-x-0 top-[14px] h-[132px] md:top-[36px] md:h-[220px] sm:md:h-[245px] xl:h-[280px] grid grid-cols-5 gap-2 md:gap-3 lg:gap-4 xl:gap-5 px-0">
-              {SIGNATURE_DECKS.map((deck, idx) => {
-                const isDimmed =
-                  isLanded &&
-                  activeFilter !== 'ALL' &&
-                  deck.defaultSize !== activeFilter;
-                return (
-                  <ScrollingDeckItem
-                    key={deck.id}
-                    deck={deck}
-                    config={DECK_CHOREOGRAPHY[idx]}
-                    smoothProgress={smoothProgress}
-                    smoothMouseX={smoothMouseX}
-                    smoothMouseY={smoothMouseY}
-                    isDimmed={isDimmed}
-                    isLanded={isLanded}
-                    isMobileSelected={mobileDeckIdx === idx}
-                    onSelectDeck={(d) => handleDeckClick(d, idx)}
-                    onHoverChange={setHoveredDeckId}
-                  />
-                );
-              })}
-            </div>
           </div>
         </div>
 
         {/* z-30: Hero Bottom-Left CTA (fades out as user scrolls into Mid-Scroll) */}
         <motion.div
           style={{ opacity: heroCtaOpacity, y: heroCtaY }}
-          className={`absolute inset-x-0 bottom-0 z-30 w-full px-5 sm:px-8 lg:px-12 pb-6 sm:pb-9 flex flex-col sm:flex-row sm:items-end justify-between gap-4 pointer-events-none`}
+          className="absolute inset-x-0 bottom-0 z-30 w-full px-5 sm:px-8 lg:px-12 pb-6 sm:pb-9 flex flex-col sm:flex-row sm:items-end justify-between gap-4 pointer-events-none"
         >
           <div
             className={`flex flex-col items-start gap-2.5 ${
@@ -740,10 +553,10 @@ export function HeroShowcaseStage({
             </button>
           </div>
 
-          <div className="hidden md:flex items-center gap-6 font-ui font-bold text-xs tracking-[0.1em] uppercase text-[#0D0D0D]/70">
-            <span>5 SIGNATURE PRESSINGS</span>
+          <div className="hidden md:flex items-center gap-5 font-ui font-bold text-xs tracking-[0.1em] uppercase text-[#0D0D0D]/70">
+            <span>HOVER DOCK TO MAGNIFY</span>
             <span>•</span>
-            <span>SCROLL TO LAND IN LINEUP ↓</span>
+            <span>CLICK TO CONFIGURE</span>
           </div>
         </motion.div>
       </div>
